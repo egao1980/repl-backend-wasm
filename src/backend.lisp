@@ -13,7 +13,8 @@
 input is annotated WAT."))
 
 (defun make-wasm-backend (&key module imports fuel max-depth)
-  "A backend whose sessions start from MODULE (WAT text, a wasm-module or NIL)
+  "A backend whose sessions start from MODULE (WAT text, a wasm-module, a
+pathname of a .wasm binary such as SAVE-SESSION writes, its octets, or NIL)
 instantiated with IMPORTS; FUEL and MAX-DEPTH bound every call (NIL: the
 engine's defaults)."
   (make-instance 'wasm-backend :module module :imports imports :fuel fuel :max-depth max-depth))
@@ -62,6 +63,8 @@ keeps that thread parked until a restart leaves it."))
     (etypecase module
       (null (stack-wasm:read-wat "(module)"))
       (string (stack-wasm:read-wat module))
+      (pathname (stack-wasm:read-wasm module))
+      ((vector (unsigned-byte 8)) (stack-wasm:read-wasm module))
       (stack-wasm:wasm-module module))))
 
 (defmethod repl-spawn ((backend wasm-backend) &key command directory env timeout)
