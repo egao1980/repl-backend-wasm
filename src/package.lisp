@@ -4,4 +4,5 @@
            #:make-wasm-backend
            #:wasm-connection
            #:connection-instance
-           #:connection-engine))
+           #:connection-engine
+           #:save-session))

@@ -33,7 +33,7 @@ Read, validation and refusal errors (imports, starts, a type change, instruction
 
 ## Backend
 
-`(make-wasm-backend &key module imports fuel max-depth)`: MODULE the first module (WAT text or a `wasm-module`; the only place for imports and a start), IMPORTS as `instantiate`'s (host functions; what they print is the eval's output), FUEL and MAX-DEPTH bound every call. `connection-instance`, `connection-engine`. `repl-connect` is not supported.
+`(make-wasm-backend &key module imports fuel max-depth)`: MODULE the first module (WAT text, a `wasm-module`, or a `.wasm` file or its octets; the only place for imports and a start), IMPORTS as `instantiate`'s (host functions; what they print is the eval's output), FUEL and MAX-DEPTH bound every call. `connection-instance`, `connection-engine`. `repl-connect` is not supported.
 
 ## Capabilities
 
@@ -41,7 +41,11 @@ Read, validation and refusal errors (imports, starts, a type change, instruction
 
 Stops are the engine's (traps, host errors, interrupt, steps): restarts `RETRY-INSTRUCTION`, `USE-VALUE`, `RESTART-FRAME`, `RETURN-FROM-FRAME`, `CONTINUE`, `STEP-*`, then `ABORT`. Restart arguments are WAT instructions run in frame 0.
 
-Not claimed: contexts, load / compile-file, frame source, inspector, xref, trace, threads, channels. Save as `.wasm`: after wasm-backend-lisp#3.
+Not claimed: contexts, load / compile-file, frame source, inspector, xref, trace, threads, channels.
+
+## Save
+
+`(save-session conn destination)`: the live instance as a standard `.wasm` (wasm-protocol's `snapshot-instance`): globals at their values, memory as data segments, tables as element segments, `$names` and comments kept. DESTINATION a pathname (returned), a binary stream, or NIL for the octets. The `$repl…` functions stay in it. A pending stop or a running call signals `wasm-call-running`. Load it back with `(make-wasm-backend :module #p"session.wasm" :imports …)`, the same imports. repl-protocol has no capability keyword for this; `connection-info` features list `"snapshot"`.
 
 ## Tests
 
