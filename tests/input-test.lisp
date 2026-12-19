@@ -136,6 +136,10 @@
   (testing "a first module as a wasm-module"
     (with-session (w (make-wasm-backend :module (stack-wasm:read-wat "(module (func $k (result i32) (i32.const 11)))")))
       (ok (equal (vals (repl-eval w "(call $k)")) '("(i32.const 11)")))))
+  (testing "a first module as WAT forms (wasm-protocol 0.18.0)"
+    (let ((n 12))
+      (with-session (w (make-wasm-backend :module `((module (func $k (result i32) (i32.const ,n))))))
+        (ok (equal (vals (repl-eval w "(call $k)")) '("(i32.const 12)"))))))
   (testing "fuel bounds each call"
     (with-session (w (make-wasm-backend :fuel 1000))
       (let ((state (repl-eval w "(loop $l (br $l))")))
