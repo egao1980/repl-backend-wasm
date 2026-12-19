@@ -113,8 +113,9 @@
     (let ((long (first (vals (repl-eval w "(array.new $points (struct.new $point (i32.const 0) (i32.const 0)) (i32.const 20))")))))
       (ok (eql 0 (search ";; (ref $points) array 20 (struct.new $point (i32.const 0) (i32.const 0))" long)))
       (ok (eql 16 (count-matches "(struct.new $point" long)) "the first 16 elements")
-      (ok (let ((end " â¦")) (and (stringp long) (string= end long :start2 (- (length long) (length end)))))
-          "then â¦"))
+      (ok (let ((end (format nil " ~C" (code-char #x2026))))   ; a space and U+2026
+            (and (stringp long) (string= end long :start2 (- (length long) (length end)))))
+          "then an ellipsis (U+2026)"))
     (let ((exn (first (vals (repl-eval w "(call $catch)")))))
       (ok (equal exn ";; exn $oops (i32.const 7)") "an exception")
       (ok (comment-runs-nothing w exn)))
