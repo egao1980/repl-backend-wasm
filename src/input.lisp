@@ -72,7 +72,7 @@ flat, so the leading comment sits on the first instruction that has comments."
                (stack-wasm:node-comments first)))))
 
 (defun repl-function-name (results)
-  (format nil "repl~{:~A~}" (mapcar #'type-text results)))
+  (format nil "repl~{:~A~}" (mapcar #'type-token results)))
 
 (defun run-instructions (conn request instance instructions)
   "Run INSTRUCTIONS as the body of the session's $repl... function."

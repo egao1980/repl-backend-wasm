@@ -69,7 +69,13 @@
       (ok (equal (vals (repl-eval w "(ref.null func)")) '("(ref.null func)")))
       (ok (equal (vals (repl-eval w "(ref.null extern)")) '("(ref.null extern)")))
       (repl-eval w "(func $f) (elem declare func $f)")
-      (ok (equal (vals (repl-eval w "(ref.func $f)")) '("(ref.func $f)"))))
+      (ok (equal (vals (repl-eval w "(ref.func $f)")) '("(ref.func $f)")))
+      (ok (find-if (lambda (name) (and name (eql 0 (search "repl:ref." name))))
+                   (mapcar #'stack-wasm:func-name
+                           (stack-wasm:module-funcs (stack-wasm:instance-module (connection-instance w)))))
+          "a typed (ref N) result names the function $repl:ref.N")
+      (ok (stack-wasm:read-wat (stack-wasm:write-wat (stack-wasm:instance-module (connection-instance w))))
+          "the session prints as WAT that reads back"))
     (testing "the function is $repl and the result types"
       (let ((described (repl-describe w "$repl:i32")))
         (ok (contains "(func $repl:i32" described))

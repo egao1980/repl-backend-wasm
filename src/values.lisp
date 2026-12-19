@@ -10,15 +10,34 @@
 (defun wat-const (op &rest args)
   (wat-text (make-instance 'stack-wasm:instruction :op op :args args)))
 
+(defun heap-text (heap)
+  "A heap type as WAT: func, extern, $name or the type index."
+  (if (typep heap 'stack-wasm:idx)
+      (if (stack-wasm:idx-name heap)
+          (format nil "$~A" (stack-wasm:idx-name heap))
+          (princ-to-string (stack-wasm:idx-value heap)))
+      (string-downcase (symbol-name heap))))
+
 (defun type-text (type)
-  "A val-type as WAT: i32, f64, funcref, externref, (ref func)."
+  "A val-type as WAT: i32, f64, funcref, externref, (ref func), (ref null $t)."
   (etypecase type
     (stack-wasm:num-type (string-downcase (symbol-name (stack-wasm:num-type-kind type))))
     (stack-wasm:ref-type
-     (let ((heap (string-downcase (princ-to-string (stack-wasm:ref-type-heap-type type)))))
-       (if (stack-wasm:ref-type-nullable type)
-           (format nil "~Aref" heap)
-           (format nil "(ref ~A)" heap))))))
+     (let ((heap (stack-wasm:ref-type-heap-type type))
+           (nullable (stack-wasm:ref-type-nullable type)))
+       (if (and nullable (keywordp heap))
+           (format nil "~Aref" (heap-text heap))
+           (format nil "(ref ~:[~;null ~]~A)" nullable (heap-text heap)))))))
+
+(defun type-token (type)
+  "TYPE as a part of a WAT id (no spaces or parentheses): i32, funcref, ref.func,
+ref.null.$t, ref.0."
+  (if (and (typep type 'stack-wasm:ref-type)
+           (not (and (stack-wasm:ref-type-nullable type)
+                     (keywordp (stack-wasm:ref-type-heap-type type)))))
+      (format nil "ref.~:[~;null.~]~A" (stack-wasm:ref-type-nullable type)
+              (heap-text (stack-wasm:ref-type-heap-type type)))
+      (type-text type)))
 
 (defun func-import-count (module)
   (count :func (stack-wasm:module-imports module) :key #'stack-wasm:import-kind))

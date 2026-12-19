@@ -1,5 +1,5 @@
 (defsystem "repl-backend-wasm"
-  :version "0.2.0"
+  :version "0.2.1"
   :description "WebAssembly backend for repl-protocol: a live wasm instance as a session, input in annotated WAT"
   :author "Nikolai Matiushev"
   :license "MIT"
