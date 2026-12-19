@@ -22,7 +22,7 @@ The goal behind all three is [cl-stack-micro](https://github.com/egao1980/cl-sta
 
 Alpha. Most of the code is written by AI agents (Claude) under my direction, and I review and steer.
 
-It runs what the interpreter runs: WebAssembly 2.0 core, and from 3.0 multiple memories, 64-bit memories and tables, tail calls, typed function references, exceptions and SIMD. Garbage collection types are not run yet ([wasm-backend-lisp#12](https://github.com/egao1980/wasm-backend-lisp/issues/12)).
+It runs what the interpreter runs: WebAssembly 2.0 core, and from 3.0 multiple memories, 64-bit memories and tables, tail calls, typed function references, exceptions, SIMD and, since wasm-backend-lisp 0.9.0, garbage collection (structs, arrays, `i31`).
 
 ## Install
 
@@ -59,6 +59,27 @@ Bare instructions run, and their values print as WAT:
 ```
 
 `eval-result-values` gives the printed values as a list of strings: `("(i32.const 5)")`.
+
+## What values look like
+
+Every value prints on one line. When wasm can build it again, it prints as the WAT that does, so you can paste it back. These come from a session whose module has `$point`, `$line` and `$node` struct types, a tag `$oops` and a host import `$host`:
+
+```lisp
+(v128.const i8x16 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2)
+;; => "(v128.const i32x4 0x1 0x0 0x0 0x2000000)"
+(struct.new $line (struct.new $point (i32.const 1) (i32.const 2)) (struct.new $point (i32.const 3) (i32.const 4)))
+;; => "(struct.new $line (struct.new $point (i32.const 1) (i32.const 2)) (struct.new $point (i32.const 3) (i32.const 4)))"
+```
+
+A value with no such form (a cycle, an object shared twice, an exception, a host object) prints as a `;;` comment that says what it is. Pasted back, it runs nothing:
+
+```lisp
+(call $cycle)   ;; => ";; (ref $node) struct (i32.const 1) <struct $node>"
+(call $catch)   ;; => ";; exn $oops (i32.const 7)"
+(call $host)    ;; => ";; (ref extern) host (:HOST)"
+```
+
+To keep such a value, store it in wasm: `(global.set $keep (call $cycle))`, then use `(global.get $keep)` later.
 
 ## Fix a failing call
 
