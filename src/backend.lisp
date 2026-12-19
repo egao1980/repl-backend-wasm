@@ -13,10 +13,10 @@
 input is annotated WAT."))
 
 (defun make-wasm-backend (&key module imports fuel max-depth)
-  "A backend whose sessions start from MODULE (WAT text, a wasm-module, a
-pathname of a .wasm binary such as SAVE-SESSION writes, its octets, or NIL)
-instantiated with IMPORTS; FUEL and MAX-DEPTH bound every call (NIL: the
-engine's defaults)."
+  "A backend whose sessions start from MODULE (WAT text, WAT forms as
+STACK-WASM:READ-WAT-FORMS takes them, a wasm-module, a pathname of a .wasm
+binary such as SAVE-SESSION writes, its octets, or NIL) instantiated with
+IMPORTS; FUEL and MAX-DEPTH bound every call (NIL: the engine's defaults)."
   (make-instance 'wasm-backend :module module :imports imports :fuel fuel :max-depth max-depth))
 
 (defclass wasm-connection (session-connection)
@@ -62,7 +62,7 @@ keeps that thread parked until a restart leaves it."))
   (let ((module (backend-module backend)))
     (etypecase module
       (null (stack-wasm:read-wat "(module)"))
-      (string (stack-wasm:read-wat module))
+      ((or string cons) (stack-wasm:read-wat module))
       (pathname (stack-wasm:read-wasm module))
       ((vector (unsigned-byte 8)) (stack-wasm:read-wasm module))
       (stack-wasm:wasm-module module))))

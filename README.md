@@ -172,6 +172,8 @@ Start the input with `;;@step` and it stops before its first instruction. `repl-
 
 `wasm-tools validate session.wasm` passes. The `$repl…` functions are in the file too.
 
+`:module` also takes WAT text, a `wasm-module`, or WAT written as Lisp forms ([wasm-protocol](https://github.com/egao1980/wasm-protocol#write-wat-as-lisp-forms) 0.18.0), so Lisp values can go in with backquote: ``(make-wasm-backend :module `((module (func $k (result i32) (i32.const ,n)))))``.
+
 ## Imports and limits
 
 The first module is the only place for imports. Host functions are Lisp functions (see [wasm-backend-lisp](https://github.com/egao1980/wasm-backend-lisp#call-lisp-from-webassembly)); what they print is the eval's output. Fuel, a budget of instructions per call, keeps a runaway loop from hanging the session:
