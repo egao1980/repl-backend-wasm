@@ -45,11 +45,7 @@
          (func (find-if (lambda (f) (typep f 'stack-wasm:func)) (fields-named module name))))
     (when func
       (multiple-value-bind (params results) (func-signature module func)
-        (format nil "~{~A~^ ~}"
-                (append (loop for (pname . type) in params
-                              collect (format nil "(param ~@[$~A ~]~A)" pname (type-text type)))
-                        (when results
-                          (list (format nil "(result~{ ~A~})" (mapcar #'type-text results))))))))))
+        (type-use-wat params results module)))))
 
 (defmethod repl-completions ((conn wasm-connection) prefix &key &allow-other-keys)
   (check-open conn)

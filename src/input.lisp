@@ -71,8 +71,8 @@ flat, so the leading comment sits on the first instruction that has comments."
                  (string= (string-trim '(#\Space #\Tab) (stack-wasm:comment-text comment)) "@step"))
                (stack-wasm:node-comments first)))))
 
-(defun repl-function-name (results)
-  (format nil "repl~{:~A~}" (mapcar #'type-token results)))
+(defun repl-function-name (results module)
+  (format nil "repl~{:~A~}" (mapcar (lambda (type) (type-token type module)) results)))
 
 (defun run-instructions (conn request instance instructions)
   "Run INSTRUCTIONS as the body of the session's $repl... function."
@@ -81,8 +81,8 @@ flat, so the leading comment sits on the first instruction that has comments."
     (multiple-value-bind (results params) (stack-wasm:type-instructions instructions :module module)
       (when params
         (return-from run-instructions
-          (values nil (format nil "instructions take operands: [~{~A~^ ~}]" (mapcar #'type-text params)))))
-      (let* ((name (repl-function-name results))
+          (values nil (format nil "instructions take operands: [~{~A~^ ~}]" (mapcar (lambda (type) (type-wat type module)) params)))))
+      (let* ((name (repl-function-name results module))
              (old (find name (stack-wasm:module-funcs module) :key #'stack-wasm:func-name :test #'equal))
              (func (make-instance 'stack-wasm:func
                                   :name name :locals '() :body instructions
