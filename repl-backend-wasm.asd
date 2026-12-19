@@ -9,7 +9,13 @@
                (:version "concurrency-protocol" "0.2.0"))
   :pathname "src"
   :serial t
-  :components ((:file "package"))
+  :components ((:file "package")
+               (:file "values")
+               (:file "backend")
+               (:file "requests")
+               (:file "input")
+               (:file "debugger")
+               (:file "lookup"))
   :in-order-to ((test-op (test-op "repl-backend-wasm/tests"))))
 
 (defsystem "repl-backend-wasm/tests"
