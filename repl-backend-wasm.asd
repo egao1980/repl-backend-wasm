@@ -4,7 +4,7 @@
   :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "repl-protocol" "0.14.1")
-               (:version "wasm-protocol" "0.7.0")
+               (:version "wasm-protocol" "0.10.0")
                (:version "wasm-backend-lisp" "0.3.0")
                (:version "concurrency-protocol" "0.2.0"))
   :pathname "src"
