@@ -43,7 +43,7 @@ keeps that thread parked until a restart leaves it."))
   (abandoned nil))
 
 (defstruct (request (:constructor make-request (id job)))
-  id job thread call (before-calls '())
+  id job thread call
   (inbox '())
   (capture (make-string-output-stream)))
 

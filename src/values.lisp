@@ -98,13 +98,6 @@ else TYPE (the static type) made non-null."
   (let ((text (wat-text (object-type value type module))))
     (string-right-trim ")" (subseq text (length "(ref ")))))
 
-(defun session-tags (module)
-  "MODULE's tags in index order: the imported ones first."
-  (append (loop for import in (stack-wasm:module-imports module)
-                when (eq (stack-wasm:import-kind import) :tag)
-                  collect (stack-wasm:import-desc import))
-          (stack-wasm:module-tags module)))
-
 (defun tag-label (tag instance)
   "TAG (a tag-extern) as a comment shows it: $name, else tag N (its index in
 INSTANCE), else host."
@@ -114,7 +107,7 @@ INSTANCE), else host."
                  when (eq x tag) return i)))
     (if (null i)
         "host"
-        (let* ((node (nth i (session-tags (stack-wasm:instance-module instance))))
+        (let* ((node (svref (stack-wasm:module-index-space (stack-wasm:instance-module instance) :tag) i))
                (name (or (and (typep node 'stack-wasm:tag) (stack-wasm:tag-name node))
                          (stack-wasm:tag-extern-name tag))))
           (if name (format nil "$~A" name) (format nil "tag ~D" i))))))

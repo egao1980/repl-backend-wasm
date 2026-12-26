@@ -221,9 +221,6 @@ eval-result, a debugger-state or (:ERROR condition)."
   (set-difference (stack-wasm:engine-calls (connection-engine conn)) (parked-calls conn)))
 
 (defun request-running-call (conn request)
-  "REQUEST's call when it runs, else NIL. Before its first stop the call is the
-running call the engine did not have when the request invoked it."
-  (let ((running (running-calls conn)))
-    (if (request-call request)
-        (find (request-call request) running)
-        (first (set-difference running (request-before-calls request))))))
+  "REQUEST's call when it runs, else NIL."
+  (let ((call (with-wlock (conn) (request-call request))))
+    (and call (find call (running-calls conn)))))
