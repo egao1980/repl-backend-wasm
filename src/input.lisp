@@ -28,27 +28,25 @@
     (stack-wasm:data-segment (stack-wasm:data-name field))
     (stack-wasm:element-segment (stack-wasm:elem-name field))))
 
-(defun field-space (module field)
-  "The import kind and the defined fields of FIELD's index space in MODULE."
+(defun field-space (field)
+  "The index space of FIELD, a kind for MODULE-INDEX-SPACE, or NIL."
   (typecase field
-    (stack-wasm:func (values :func (stack-wasm:module-funcs module)))
-    (stack-wasm:global (values :global (stack-wasm:module-globals module)))
-    (stack-wasm:memory (values :memory (stack-wasm:module-memories module)))
-    (stack-wasm:table (values :table (stack-wasm:module-tables module)))
-    (stack-wasm:type-def (values nil (stack-wasm:module-types module)))
-    (stack-wasm:data-segment (values nil (stack-wasm:module-datas module)))
-    (stack-wasm:element-segment (values nil (stack-wasm:module-elems module)))))
+    (stack-wasm:func :func)
+    (stack-wasm:global :global)
+    (stack-wasm:memory :memory)
+    (stack-wasm:table :table)
+    (stack-wasm:type-def :type)
+    (stack-wasm:data-segment :data)
+    (stack-wasm:element-segment :elem)))
 
 (defun field-index (module field)
-  "FIELD's index in its index space of MODULE (imports first), or NIL."
-  (multiple-value-bind (kind fields) (field-space module field)
-    (let ((position (or (position field fields)
-                        (and (field-name field)
-                             (position (field-name field) fields :key #'field-name :test #'equal)))))
-      (and position
-           (+ position (if kind
-                           (count kind (stack-wasm:module-imports module) :key #'stack-wasm:import-kind)
-                           0))))))
+  "FIELD's index in its index space of MODULE, or NIL."
+  (let ((kind (field-space field)))
+    (when kind
+      (let ((nodes (stack-wasm:module-index-space module kind)))
+        (or (position field nodes)
+            (and (field-name field)
+                 (position (field-name field) nodes :key #'field-name :test #'equal)))))))
 
 (defun describe-field (module field redefined)
   (typecase field
@@ -89,33 +87,21 @@ flat, so the leading comment sits on the first instruction that has comments."
                                   :type-use (make-instance 'stack-wasm:type-use :params '() :results results))))
         (stack-wasm:redefine-fields instance (list func) :replaces (and old (list (cons func old))))
         (let ((index (field-index (stack-wasm:instance-module instance) func)))
-          (with-wlock (conn)
-            (setf (request-before-calls request) (stack-wasm:engine-calls (connection-engine conn))))
           (print-values (stack-wasm:invoke instance index '()
                                            :fuel (backend-fuel backend)
                                            :max-depth (backend-max-depth backend)
-                                           :step (step-comment-p instructions))
+                                           :step (step-comment-p instructions)
+                                           :on-start (lambda (call)
+                                                       (with-wlock (conn)
+                                                         (setf (request-call request) call))))
                         results instance))))))
-
-(defun refuse-imports (instance string)
-  "STRING failed to read against INSTANCE's module. When it reads alone as
-fields with an import (the reader refuses an import after the module's
-definitions), let REDEFINE-FIELDS refuse it as it refuses any import added to a
-live instance (wasm-access-error). Else return NIL."
-  (multiple-value-bind (fields kind)
-      (ignore-errors (stack-wasm:read-wat-input string))
-    (when (and (eq kind :fields) (some (lambda (f) (typep f 'stack-wasm:wasm-import)) fields))
-      (stack-wasm:redefine-fields instance fields))))
 
 (defun run-input (conn request string)
   "Read STRING against the session module and run it. Returns the printed values, or NIL
 and the reason of a refusal."
   (let ((instance (connection-instance conn)))
     (multiple-value-bind (object kind replaces)
-        (handler-bind ((stack-wasm:wat-syntax-error (lambda (e)
-                                                      (declare (ignore e))
-                                                      (refuse-imports instance string))))
-          (stack-wasm:read-wat-input string :module (stack-wasm:instance-module instance) :redefine t))
+        (stack-wasm:read-wat-input string :module (stack-wasm:instance-module instance) :redefine t)
       (ecase kind
         (:fields
          (stack-wasm:redefine-fields instance object :replaces replaces)
