@@ -106,7 +106,13 @@
         :arglist '("$conformance-r" "(result i32)")
         :completions '("$conformance-" "$conformance-r")
         :apropos '("conformance-r" "conformance-r")
-        :macroexpand '("(i32.add (i32.const 1) (i32.const 2))" "i32.add"))
+        :macroexpand '("(i32.add (i32.const 1) (i32.const 2))" "i32.add")
+        :eval-while-stopped
+        '("(i32.mul (i32.const 6) (i32.const 7))" "(i32.const 42)")
+        :continue
+        (list (format nil ";;@step~%(i32.const 5)") "CONTINUE" "(i32.const 5)")
+        :output-before-stop
+        '("(call $print (i32.const 42)) (drop (i32.div_s (i32.const 1) (i32.const 0)))" "42"))
   "repl-protocol conformance phrases in WAT.")
 
 (deftest conformance

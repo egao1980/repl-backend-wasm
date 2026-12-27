@@ -26,7 +26,10 @@
   (get-output-stream-string (request-capture request)))
 
 (defun flush-capture (conn request)
-  (session-note-output conn (take-capture request)))
+  "Give the session what REQUEST wrote since the last time. → that text"
+  (let ((output (take-capture request)))
+    (session-note-output conn output)
+    output))
 
 ;;; Waiting
 
@@ -137,12 +140,13 @@ second value: the reason of a refusal. Returns the job and the request."
                 when restart collect (cons (symbol-name name) restart))
           (list (cons "ABORT" (find-restart 'abort)))))
 
-(defun stop-state (request level c)
+(defun stop-state (request level c output)
   (make-instance 'debugger-state
                  :thread (request-id request)
                  :level (level-number level)
                  :condition (princ-to-string c)
                  :condition-type (symbol-name (class-name (class-of c)))
+                 :output output
                  :restarts (loop for (name . restart) in (level-restarts level)
                                  for i from 0
                                  collect (make-instance 'restart-info
@@ -167,9 +171,8 @@ without a call (it becomes an aborted result)."
            (level (make-level request
                               (1+ (length (with-wlock (conn) (request-levels conn request))))
                               c call restarts (cdr (car (last restarts)))))
-           (state (stop-state request level c)))
+           (state (stop-state request level c (flush-capture conn request))))
       (setf (level-state level) state)
-      (flush-capture conn request)
       (unwind-protect
            (progn
              (with-wlock (conn) (push level (levels conn)))

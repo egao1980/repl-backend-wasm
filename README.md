@@ -176,7 +176,7 @@ Start the input with `;;@step` and it stops before its first instruction. `repl-
 
 ## Imports and limits
 
-The first module is the only place for imports. Host functions are Lisp functions (see [wasm-backend-lisp](https://github.com/egao1980/wasm-backend-lisp#call-lisp-from-webassembly)); what they print is the eval's output. Fuel, a budget of instructions per call, keeps a runaway loop from hanging the session:
+The first module is the only place for imports. Host functions are Lisp functions (see [wasm-backend-lisp](https://github.com/egao1980/wasm-backend-lisp#call-lisp-from-webassembly)); what they print is the eval's output. What was printed before a stop is the stop's `debugger-state-output` (0.6.0) and goes to `repl-output`; the result after a restart has the rest. Fuel, a budget of instructions per call, keeps a runaway loop from hanging the session:
 
 ```lisp
 (let* ((print-i32 (stack-wasm:make-host-function '((:i32) ())
